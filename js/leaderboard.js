@@ -2,7 +2,7 @@
    - Mode lokal (default): skor tersimpan di browser tiap pemain.
    - Mode bersama: isi CONFIG.remoteUrl di config.js dengan endpoint JSON (GET = daftar, POST = kirim skor).
      Lihat README.md untuk contoh backend gratis (Google Apps Script / Supabase / Firebase).
-*/
+   - Setiap pemain juga punya "study": total detik belajar (dari timer di halaman materi). */
 var LB = (function () {
   const KEY = 'la_lb_v2';
   const PKEY = 'la_player_v2';
@@ -21,14 +21,18 @@ var LB = (function () {
     return { name, points: 0, solved: { 1: 0, 2: 0, 3: 0 }, attempted: { 1: 0, 2: 0, 3: 0 }, games: 0, gameBest: {} };
   }
 
-  // Simpan satu hasil. Pemanggil: lewat fungsi tersimpan di bawah.
-  function commit(name, mutate) {
+  // Waktu belajar (detik). Disimpan di gameBest._study agar ikut tersinkron ke backend
+  // tanpa perlu mengubah skema kolom di Google Sheet.
+  const studyOf = (p) => (p && p.gameBest && p.gameBest._study) || 0;
+
+  // Simpan satu perubahan. push=false: hanya simpan lokal (dipakai saat timer berjalan).
+  function commit(name, mutate, push = true) {
     const d = load();
     const p = d[name] || blank(name);
     mutate(p);
     d[name] = p;
     save(d);
-    if (cfg.remoteUrl) pushRemote(p).catch(() => {});
+    if (push && cfg.remoteUrl) pushRemote(p).catch(() => {});
     return p;
   }
 
@@ -54,6 +58,14 @@ var LB = (function () {
     });
   }
 
+  // Tambah waktu belajar (detik)
+  function addStudy({ name, seconds, push = true }) {
+    const n = name || player() || 'Tamu';
+    const s = Math.round(seconds || 0);
+    if (s <= 0) return null;
+    return commit(n, (p) => { p.gameBest = p.gameBest || {}; p.gameBest._study = studyOf(p) + s; }, push);
+  }
+
   async function pushRemote(p) {
     await fetch(cfg.remoteUrl, {
       method: 'POST',
@@ -62,26 +74,34 @@ var LB = (function () {
     });
   }
 
-  // Ambil daftar skor: dari remote (jika ada) lalu digabung dengan lokal
-  async function list() {
+  // Ambil daftar skor: dari remote (jika ada) lalu digabung dengan lokal.
+  // by: 'points' (default) atau 'study' (urut waktu belajar)
+  async function list(by = 'points') {
     const local = Object.values(load());
-    if (!cfg.remoteUrl) return sort(local);
+    if (!cfg.remoteUrl) return sort(local, by);
     try {
       const res = await fetch(cfg.remoteUrl, { cache: 'no-store' });
       const remote = await res.json();
       const map = {};
       for (const r of [...remote, ...local]) {
         const cur = map[r.name];
-        if (!cur || (r.points || 0) > (cur.points || 0)) map[r.name] = r;
+        if (!cur) { map[r.name] = { ...r }; continue; }
+        const best = (r.points || 0) > (cur.points || 0) ? r : cur;
+        const st = Math.max(studyOf(cur), studyOf(r));
+        map[r.name] = { ...best, gameBest: { ...(best.gameBest || {}), _study: st } };
       }
-      return sort(Object.values(map));
+      return sort(Object.values(map), by);
     } catch (e) {
-      return sort(local);
+      return sort(local, by);
     }
   }
 
   const total = (p) => (p.solved[1] || 0) + (p.solved[2] || 0) + (p.solved[3] || 0);
-  const sort = (arr) => arr.sort((a, b) => (b.points || 0) - (a.points || 0) || total(b) - total(a));
+  const sort = (arr, by) => arr.sort((a, b) => {
+    const sp = (b.points || 0) - (a.points || 0), ss = studyOf(b) - studyOf(a);
+    if (by === 'study') return ss || sp || total(b) - total(a);
+    return sp || ss || total(b) - total(a);
+  });
 
   const level = (pts) => {
     const lv = [[0, 'Pemula 🌱'], [200, 'Penjelajah 🧭'], [600, 'Ahli Vektor 🏹'], [1500, 'Master Aljabar 🧠'], [3000, 'Legenda Linear 👑']];
@@ -90,7 +110,7 @@ var LB = (function () {
     return name;
   };
 
-  return { player, setPlayer, recordQuestion, recordGame, list, total, level, remote: () => !!cfg.remoteUrl };
+  return { player, setPlayer, recordQuestion, recordGame, addStudy, list, total, level, studyOf, remote: () => !!cfg.remoteUrl };
 })();
 
 if (typeof module !== 'undefined') module.exports = LB;

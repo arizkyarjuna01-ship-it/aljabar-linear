@@ -1,4 +1,4 @@
-/* Aplikasi utama: router hash, halaman, navigasi, dan modal nama pemain */
+/* Aplikasi utama: router hash, halaman, navigasi, timer belajar, dan papan skor */
 (function () {
   const app = document.getElementById('app');
   const GAMES = [...GAMES_SIMPLE, ...GAMES_COMPLEX, ...GAMES_HARD];
@@ -7,16 +7,30 @@
     { key: 'sedang', label: 'Kompleks', emoji: '🟡', blurb: '10 minigame interaktif dengan kanvas' },
     { key: 'sulit', label: 'Paling Kompleks', emoji: '🔴', blurb: '10 tantangan langkah demi langkah dan boss' },
   ];
-  const DIFF = PROB.DIFF_NAME;
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const go = (h) => { location.hash = h; };
   const cfgRemote = () => LB.remote();
+  const pad = (n) => String(n).padStart(2, '0');
+
+  // Durasi ringkas untuk papan skor: "1j 05m" / "12m 03d" / "45d"
+  function fmtDur(s) {
+    s = Math.round(s || 0);
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+    if (h) return `${h}j ${pad(m)}m`;
+    if (m) return `${m}m ${pad(x)}d`;
+    return `${x}d`;
+  }
+  // Jam digital untuk timer: 04:12 atau 1:02:09
+  function clock(s) {
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+    return (h ? h + ':' : '') + pad(m) + ':' + pad(x);
+  }
 
   function toast(msg) {
     const t = document.getElementById('toast');
     t.textContent = msg; t.classList.add('show');
-    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2200);
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2400);
   }
 
   // Animasi muncul saat digulir
@@ -28,6 +42,62 @@
     root.querySelectorAll('.reveal').forEach((e) => io.observe(e));
   }
 
+  // ---------- Timer belajar ----------
+  // ST.sec = total detik sesi ini (tampil di layar); ST.pending = detik yang belum disimpan
+  const ST = { id: '', sec: 0, pending: 0, run: false, iv: null };
+  function flush(push) {
+    if (ST.pending > 0) { LB.addStudy({ seconds: ST.pending, push }); ST.pending = 0; }
+  }
+  function stopTimer(push = true) {
+    clearInterval(ST.iv); ST.iv = null;
+    flush(push);
+    ST.id = ''; ST.sec = 0; ST.run = false;
+  }
+  function startTimer(id) {
+    stopTimer(true);
+    ST.id = id; ST.run = true;
+    ST.iv = setInterval(() => {
+      if (!ST.run || document.visibilityState !== 'visible') return;
+      ST.sec++; ST.pending++;
+      const c = document.getElementById('studyClock');
+      if (c) c.textContent = clock(ST.sec);
+      if (ST.pending >= 60) flush(false); // simpan lokal tiap menit, kirim ke papan saat jeda/selesai
+    }, 1000);
+  }
+  function bindStudyBar() {
+    const bar = document.getElementById('studyBar');
+    if (!bar) return;
+    const tog = bar.querySelector('#studyToggle');
+    const done = bar.querySelector('#studyDone');
+    const paint = () => { tog.textContent = ST.run ? '⏸ Jeda' : '▶ Lanjut'; bar.classList.toggle('paused', !ST.run); };
+    tog.onclick = () => {
+      ST.run = !ST.run;
+      if (!ST.run) flush(true);
+      paint();
+    };
+    done.onclick = () => {
+      const sec = ST.sec;
+      flush(true);
+      ST.sec = 0;
+      bar.querySelector('#studyClock').textContent = clock(0);
+      if (sec > 0) toast(`Tercatat ${fmtDur(sec)} belajar 🎉`);
+      CORE.FX.confetti(undefined, undefined, 60);
+    };
+    bar.querySelector('#studyClock').textContent = clock(ST.sec);
+    paint();
+  }
+  // Simpan saat tab disembunyikan atau halaman ditutup
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(true); });
+  window.addEventListener('pagehide', () => stopTimer(false));
+
+  // Bilah progres membaca mengikuti gulir
+  window.addEventListener('scroll', () => {
+    const el = document.getElementById('readBar');
+    if (!el) return;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    el.style.width = (max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0) + '%';
+  }, { passive: true });
+
   // ---------- Halaman ----------
   function pageHome() {
     const L = LESSONS.length;
@@ -35,7 +105,7 @@
     <section class="page hero">
       <div class="hero-badge pop">Linear Algebra · IMT01503103</div>
       <h1 class="gradient-title">Vektor itu <span class="wiggle">seru!</span></h1>
-      <p class="lead">Belajar Vektor, Dot Product, Cross Product, dan Nilai Eigen lewat materi, latihan, dan 30 minigame.</p>
+      <p class="lead">Belajar Vektor, Dot Product, Cross Product, dan Nilai Eigen lewat materi bergambar, latihan, dan 30 minigame.</p>
       <div class="hero-cta">
         <a class="btn primary big" href="#/belajar">Mulai Belajar 🚀</a>
         <a class="btn ghost big" href="#/game">Main Minigame 🎮</a>
@@ -47,10 +117,10 @@
       </div>
     </section>
     <section class="grid-cards">
-      ${cardLink('#/belajar', '📘', 'Belajar', 'Materi lengkap dengan konsep, analogi, dan kuis.', 'c1')}
+      ${cardLink('#/belajar', '📘', 'Belajar', 'Materi bergambar dengan rumus penting dan timer belajar.', 'c1')}
       ${cardLink('#/latihan', '✏️', 'Latihan Soal', 'Soal acak tingkat Mudah, Sedang, dan Sulit.', 'c2')}
       ${cardLink('#/game', '🎮', 'Minigame', '30 permainan dari sederhana sampai paling kompleks.', 'c3')}
-      ${cardLink('#/papan', '🏆', 'Papan Skor', 'Lihat siapa paling banyak menjawab dan paling tinggi poinnya.', 'c4')}
+      ${cardLink('#/papan', '🏆', 'Papan Skor', 'Lihat siapa paling tinggi poinnya dan paling lama belajar.', 'c4')}
     </section>
     <p class="footnote reveal">Materi disusun dari slide LA 12–15 (Dr. Andreas Jodhinata, S.Kom., M.Kom.). Pemain saat ini: <b>${esc(LB.player() || 'Tamu')}</b>.</p>`;
   }
@@ -63,7 +133,7 @@
     return `
     <section class="page">
       <h1 class="title-line">Materi Pembelajaran</h1>
-      <p class="lead">Pilih satu topik. Setiap materi berisi konsep, analogi, langkah demi langkah, dan kuis.</p>
+      <p class="lead">Pilih satu topik. Setiap materi berisi visualisasi, rumus penting, langkah demi langkah, dan kuis. Waktu belajarmu dicatat otomatis.</p>
       <div class="grid-cards">
         ${LESSONS.map((L, i) => `
           <a class="card tile reveal" href="#/belajar/${L.id}" style="--c:${L.color};animation-delay:${i * 80}ms">
@@ -78,27 +148,56 @@
   }
 
   function lessonView(L) {
+    const V = VISUAL;
+    const figs = V.figures[L.id] || [];
+    const rumus = V.rumus[L.id] || [];
+    const istilah = V.istilah[L.id] || [];
     return `
-    <section class="page">
+    <section class="page lesson">
+      <div class="read-progress" aria-hidden="true"><div id="readBar"></div></div>
       <a class="back" href="#/belajar">← Semua materi</a>
       <header class="lesson-hero reveal" style="--c:${L.color}">
         <span class="emoji bounce">${L.emoji}</span>
         <div><div class="pill">Minggu ${L.week}</div><h1>${L.title}</h1></div>
       </header>
-      <div class="card reveal"><h3>💡 Konsep Utama</h3><p>${L.konsep}</p></div>
-      <div class="card reveal"><h3>🌍 Analogi Sehari-hari</h3><p>${L.analogi}</p></div>
+      <div class="term-row reveal" aria-label="Istilah kunci">
+        ${istilah.map((t) => `<span class="term">${t}</span>`).join('')}
+      </div>
+      <div class="card reveal callout"><h3>💡 Konsep Utama</h3><p>${L.konsep}</p></div>
+      <div class="card reveal callout alt"><h3>🌍 Analogi Sehari-hari</h3><p>${L.analogi}</p></div>
+
+      <h2 class="sec">🖼️ Visualisasi</h2>
+      <div class="fig-grid">
+        ${figs.map((f) => `
+          <figure class="card fig-card reveal">
+            ${f.svg}
+            <figcaption><b>${f.t}.</b> ${f.cap}</figcaption>
+          </figure>`).join('')}
+      </div>
+
+      <h2 class="sec">🔑 Rumus Penting</h2>
+      <div class="formula-grid">
+        ${rumus.map(([n, tex]) => `
+          <div class="formula card reveal">
+            <span class="pill">${n}</span>
+            <div class="fx">${'$$' + tex + '$$'}</div>
+          </div>`).join('')}
+      </div>
+
       <h2 class="sec">🪜 Penjelasan Langkah demi Langkah</h2>
       ${L.langkah.map((s, i) => `
         <details class="card step reveal" ${i === 0 ? 'open' : ''}>
-          <summary>${s.judul}</summary>
+          <summary><span class="step-no">${i + 1}</span><span class="step-title">${s.judul.replace(/^\d+\.\s*/, '')}</span></summary>
           <div class="step-body">${s.isi}</div>
         </details>`).join('')}
+
       <h2 class="sec">📝 Contoh Soal</h2>
       ${L.contoh.map((c) => `
         <div class="card reveal">
           <p><b>Soal:</b> ${c.soal}</p>
           <details><summary>Lihat solusi</summary><p class="sol">${c.solusi}</p></details>
         </div>`).join('')}
+
       <h2 class="sec">🧠 Mini Kuis Pemahaman</h2>
       ${L.kuis.map((k, qi) => `
         <div class="card quiz reveal" data-q="${qi}">
@@ -108,9 +207,18 @@
           </div>
           <div class="fb-slot"></div>
         </div>`).join('')}
+
       <div class="cta-row reveal">
         <a class="btn primary" href="#/latihan/${L.id}">Latihan soal ${L.title} →</a>
         <a class="btn ghost" href="#/game">Minigame</a>
+      </div>
+
+      <div class="study-bar" id="studyBar" role="region" aria-label="Timer belajar">
+        <span class="sb-ico" aria-hidden="true">⏱</span>
+        <span class="sb-label">Belajar</span>
+        <b class="sb-clock" id="studyClock">00:00</b>
+        <button class="btn ghost sb-btn" id="studyToggle" type="button">⏸ Jeda</button>
+        <button class="btn primary sb-btn" id="studyDone" type="button">✓ Selesai</button>
       </div>
     </section>`;
   }
@@ -172,7 +280,6 @@
         };
       });
     });
-    // preset topic dari halaman materi
     app.querySelector('#startPractice').onclick = () => {
       const box = app.querySelector('#practice');
       box.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -225,36 +332,72 @@
     g.mount(box, { back: () => go('#/game') });
   }
 
-  async function pagePapan() {
-    const rows = await LB.list();
+  // Efek perayaan papan skor: top 3 dapat confetti, top 1 dapat ledakan lebih besar
+  function celebrateBoard(hasTop) {
+    if (!hasTop) return;
+    setTimeout(() => CORE.FX.confetti(undefined, undefined, 60), 350);
+    setTimeout(() => CORE.FX.confetti(undefined, undefined, 140), 1100);
+  }
+
+  async function pagePapan(by) {
+    const sort = by === 'study' ? 'study' : 'points';
+    const rows = await LB.list(sort);
     const me = LB.player();
+    const top = rows[0];
+    const medals = ['🥇', '🥈', '🥉'];
+
+    const champ = top ? `
+      <div class="champ reveal">
+        <span class="champ-crown" aria-hidden="true">👑</span>
+        <div>
+          <div class="champ-t">Juara 1 · ${sort === 'study' ? 'Waktu Belajar' : 'Poin'}</div>
+          <div class="champ-name">${esc(top.name)}</div>
+          <div class="champ-meta">${top.points || 0} poin · ⏱ ${fmtDur(LB.studyOf(top))} belajar</div>
+        </div>
+      </div>` : '';
+
     const body = rows.length === 0
-      ? `<div class="card empty reveal">Belum ada skor. Ayo kerjakan latihan atau minigame!</div>`
+      ? `<div class="card empty reveal">Belum ada skor. Ayo kerjakan latihan, minigame, atau belajar sambil timer berjalan!</div>`
       : `<div class="table-wrap card reveal"><table class="board">
-          <thead><tr><th>#</th><th>Nama</th><th class="hide-sm">Level</th><th>Poin</th><th title="Mudah">M</th><th title="Sedang">S</th><th title="Sulit">Sl</th><th class="hide-sm">Dikerjakan</th><th class="hide-sm">Game</th></tr></thead>
+          <thead><tr><th>#</th><th>Nama</th><th class="hide-sm">Level</th><th>Poin</th><th>⏱ Belajar</th><th title="Mudah">M</th><th title="Sedang">S</th><th title="Sulit">Sl</th><th class="hide-sm">Dikerjakan</th><th class="hide-sm">Game</th></tr></thead>
           <tbody>
             ${rows.map((p, i) => {
               const tot = (p.attempted[1] || 0) + (p.attempted[2] || 0) + (p.attempted[3] || 0);
-              return `<tr class="${p.name === me ? 'me' : ''}" style="animation-delay:${i * 50}ms">
+              const cls = [
+                p.name === me ? 'me' : '',
+                i < 5 ? 'top5' : '',
+                i < 3 ? `top3 t${i + 1}` : '',
+                i === 0 ? 'top1' : '',
+              ].join(' ').trim();
+              return `<tr class="${cls}" style="animation-delay:${i * 60}ms">
                 <td><span class="rank r${i + 1}">${i + 1}</span></td>
-                <td><b>${esc(p.name)}</b></td>
+                <td><b class="pname">${esc(p.name)}</b>${i < 3 ? `<span class="medal" aria-hidden="true">${medals[i]}</span>` : ''}${i === 0 ? '<span class="crown-sm" aria-hidden="true">👑</span>' : ''}</td>
                 <td class="hide-sm">${LB.level(p.points)}</td>
                 <td><b>${p.points}</b></td>
+                <td class="study-cell"><b>${fmtDur(LB.studyOf(p))}</b></td>
                 <td>${p.solved[1] || 0}</td><td>${p.solved[2] || 0}</td><td>${p.solved[3] || 0}</td>
                 <td class="hide-sm">${tot}</td><td class="hide-sm">${p.games || 0}</td>
               </tr>`;
             }).join('')}
           </tbody></table></div>`;
+
+    celebrateBoard(rows.length >= 1);
+
     return `
     <section class="page">
       <h1 class="title-line">Papan Skor 🏆</h1>
       <div class="notice reveal ${cfgRemote() ? 'ok' : ''}">${cfgRemote()
-        ? '🌐 Mode bersama aktif: skor dari semua pemain ditampilkan.'
+        ? '🌐 Mode bersama aktif: skor dan waktu belajar dari semua pemain ditampilkan.'
         : '📱 Mode lokal: skor tersimpan di browser ini. Untuk papan skor bersama semua orang, lihat README (hubungkan backend di config.js).'}</div>
+      <div class="chips sort-chips reveal">
+        <a class="chip-btn ${sort === 'points' ? 'on' : ''}" href="#/papan">🏆 Poin</a>
+        <a class="chip-btn ${sort === 'study' ? 'on' : ''}" href="#/papan/study">⏱ Waktu Belajar</a>
+      </div>
       <div class="legend reveal">
         <span>Poin: <b>Mudah 10</b> · <b>Sedang 25</b> · <b>Sulit 50</b> per soal benar</span>
-        <span>Kolom M/S/Sl = jumlah soal benar per tingkat</span>
+        <span>Waktu belajar dihitung dari timer di halaman materi</span>
       </div>
+      ${champ}
       <div class="row-gap"><button class="btn ghost" id="refresh">↻ Muat ulang</button>
         <button class="btn ghost" id="rename">✎ Ganti nama (${esc(me || 'Tamu')})</button></div>
       ${body}
@@ -279,29 +422,33 @@
   }
 
   // ---------- Router ----------
-  let lastRoute = '';
   async function render() {
     const h = location.hash.replace(/^#\/?/, '');
     const [a, b] = h.split('/');
     const route = a || '';
-    lastRoute = route;
+    const onLesson = route === 'belajar' && b && LESSONS.find((x) => x.id === b);
+
+    // Timer belajar berhenti saat pindah dari materi
+    if (ST.id && !(onLesson && b === ST.id)) stopTimer(true);
+
     document.querySelectorAll('[data-route]').forEach((el) => el.classList.toggle('on', el.dataset.route === (route || 'home')));
     document.querySelector('#nameChip').textContent = '👤 ' + (LB.player() || 'Tamu');
     let html = '';
     if (route === '' || route === 'home') html = pageHome();
-    else if (route === 'belajar' && b) {
-      const L = LESSONS.find((x) => x.id === b);
-      html = L ? lessonView(L) : pageBelajar();
-    }
+    else if (onLesson) html = lessonView(onLesson);
     else if (route === 'belajar') html = pageBelajar();
     else if (route === 'latihan') html = pageLatihan(b);
     else if (route === 'game' && b) html = pageGamePlay(b);
     else if (route === 'game') html = pageGame();
-    else if (route === 'papan') html = await pagePapan();
+    else if (route === 'papan') html = await pagePapan(b);
     else html = `<section class="page"><div class="card">Halaman tidak ditemukan. <a href="#/">Ke beranda</a></div></section>`;
 
     app.innerHTML = `<div class="page-enter">${html}</div>`;
-    if (route === 'belajar' && b) { const L = LESSONS.find((x) => x.id === b); if (L) wireLessonQuiz(L); }
+    if (onLesson) {
+      wireLessonQuiz(onLesson);
+      if (ST.id !== b) startTimer(b);
+      bindStudyBar();
+    }
     if (route === 'latihan') wireLatihan(b);
     if (route === 'game' && b) mountGame(b);
     if (route === 'papan') {
