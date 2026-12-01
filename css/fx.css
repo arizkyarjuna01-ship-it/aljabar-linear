@@ -1,0 +1,162 @@
+/* ============ Lapisan tambahan: materi bergambar, rumus di HP, timer belajar, efek papan skor ============
+   Dimuat setelah style.css sehingga bisa menimpa aturan lama. */
+
+/* ---------- Bilah progres membaca ---------- */
+.read-progress { position: sticky; top: 0; z-index: 40; height: 4px; margin: 0 -16px 10px; background: var(--line); }
+.read-progress > div { height: 100%; width: 0; background: linear-gradient(90deg, var(--p), var(--ok), var(--pink)); transition: width .15s linear; border-radius: 0 4px 4px 0; }
+
+/* ---------- Istilah kunci ---------- */
+.term-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.term {
+  display: inline-block; padding: 5px 12px; border-radius: 999px; font-size: .9rem; font-weight: 600;
+  color: var(--p); background: var(--card); border: 1px dashed var(--p2); text-decoration: underline wavy var(--p2); text-underline-offset: 4px;
+}
+
+/* ---------- Kartu konsep & analogi ---------- */
+.callout { border-left: 6px solid var(--c, var(--p)); }
+.callout.alt { border-left-color: var(--ok); }
+.callout p { font-size: clamp(.98rem, 2.6vw, 1.06rem); }
+
+/* ---------- Highlight sebutan & rumus penting di dalam materi ---------- */
+.lesson b, .lesson strong {
+  color: var(--ink); font-weight: 700;
+  background: linear-gradient(transparent 58%, rgba(253, 203, 110, .55) 58%, rgba(253, 203, 110, .55) 92%, transparent 92%);
+  padding: 0 2px; border-radius: 3px;
+  text-decoration: underline; text-decoration-color: var(--p); text-decoration-thickness: 2px; text-underline-offset: 4px;
+}
+.lesson .callout b, .lesson .card b.key { color: var(--p); }
+.lesson em, .lesson i { color: var(--p); font-style: italic; }
+
+/* ---------- Ilustrasi (SVG) ---------- */
+.fig-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+@media (min-width: 680px) { .fig-grid { grid-template-columns: 1fr 1fr; } }
+.fig-card { margin: 0; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.fig-svg { display: block; width: 100%; height: auto; border-radius: 14px; background: color-mix(in srgb, var(--card) 70%, var(--bg2)); }
+.fig-card figcaption { font-size: .92rem; color: var(--muted); line-height: 1.5; padding: 0 4px 4px; }
+.fig-card figcaption b { color: var(--ink); }
+.g-grid { stroke: rgba(108, 92, 231, .12); stroke-width: 1; }
+.g-axis { stroke: var(--muted); stroke-width: 1.6; }
+.guide { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 4; fill: none; opacity: .8; }
+.lb { font-family: inherit; font-size: 15px; font-weight: 700; paint-order: stroke; stroke: color-mix(in srgb, var(--card) 85%, transparent); stroke-width: 4px; stroke-linejoin: round; }
+.fig-svg text.lb { fill: var(--ink); }
+/* Panah menggambar dirinya sendiri saat terlihat */
+.fig-svg .vx { stroke-dasharray: 1; stroke-dashoffset: 1; animation: drawLine 1.1s cubic-bezier(.4, .1, .2, 1) forwards; }
+@keyframes drawLine { to { stroke-dashoffset: 0; } }
+.fig-card:not(.in) .vx { animation: none; stroke-dashoffset: 1; }
+.fig-card.in .vx:nth-of-type(2) { animation-delay: .2s; }
+
+/* ---------- Rumus penting ---------- */
+.formula-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 620px) { .formula-grid { grid-template-columns: 1fr 1fr; } }
+.formula { margin: 0; padding: 14px 16px; border-left: 6px solid var(--p); background: linear-gradient(135deg, var(--card), color-mix(in srgb, var(--p) 8%, var(--card))); }
+.formula .fx { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; padding: 4px 0; max-width: 100%; }
+.formula .pill { background: var(--p); color: #fff; }
+
+/* Rumus KaTeX tidak lagi terpotong di HP: digulir horizontal bila terlalu lebar */
+.lesson .katex-display { overflow-x: auto; overflow-y: hidden; max-width: 100%; padding: 6px 0; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+.lesson .katex { font-size: 1.04em; }
+.lesson .step-body .katex, .lesson .card .katex { max-width: 100%; }
+.lesson .step-body p, .lesson .step-body { overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .lesson .katex { font-size: .95em; }
+  .lesson .katex-display { margin: 6px -4px; }
+  .lesson .katex-display > .katex { font-size: .9em; }
+}
+
+/* ---------- Langkah (accordion) lebih rapi ---------- */
+.step summary { gap: 10px; justify-content: flex-start; }
+.step summary::after { margin-left: auto; }
+.step-no {
+  flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--c, var(--p)), var(--p2)); color: #fff; font-size: .9rem; font-weight: 800;
+}
+.step-title { flex: 1; text-align: left; }
+.step[open] { border-color: color-mix(in srgb, var(--p) 40%, transparent); }
+
+/* ---------- Timer belajar (bilah melayang) ---------- */
+.study-bar {
+  position: fixed; z-index: 70; left: 10px; right: 10px;
+  bottom: calc(var(--tab-h) + 10px + var(--sab));
+  display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
+  padding: 8px 10px; border-radius: 18px; background: var(--card); border: 1px solid var(--line);
+  box-shadow: 0 14px 34px -14px rgba(60, 40, 140, .45); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  max-width: 560px; margin: 0 auto;
+}
+@media (min-width: 760px) { .study-bar { bottom: 18px; left: 50%; right: auto; transform: translateX(-50%); width: min(560px, calc(100% - 40px)); } }
+.sb-ico { font-size: 1.2rem; animation: tick 1s steps(2) infinite; }
+.study-bar:not(.paused) .sb-ico { animation: tick 1s steps(2) infinite; }
+.study-bar.paused .sb-ico { animation: none; opacity: .5; }
+@keyframes tick { 50% { transform: rotate(18deg) scale(1.08); } }
+.sb-label { font-size: .85rem; color: var(--muted); }
+.sb-clock { font-variant-numeric: tabular-nums; font-size: 1.15rem; color: var(--p); min-width: 4.6em; text-align: center; }
+.study-bar.paused .sb-clock { opacity: .5; }
+.sb-btn { min-height: 40px; padding: 6px 12px; font-size: .9rem; }
+.sb-label { margin-right: auto; }
+@media (max-width: 380px) { .sb-label { display: none; } .sb-btn { padding: 6px 9px; } }
+/* Ruang bawah agar bilah timer tidak menutupi konten */
+.lesson { padding-bottom: 96px; }
+@media (min-width: 760px) { .lesson { padding-bottom: 100px; } }
+
+/* ---------- Papan skor: chip urut & juara ---------- */
+a.chip-btn { display: inline-flex; align-items: center; text-decoration: none; }
+.sort-chips { margin-bottom: 10px; }
+.board .study-cell b { color: var(--blue); }
+.pname { font-weight: 700; }
+.medal { display: inline-block; margin-left: 6px; font-size: 1.15rem; animation: bounce 2s ease-in-out infinite; }
+
+/* Juara 1 banner */
+.champ {
+  position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; padding: 16px 18px; margin-bottom: 14px;
+  border: 1px solid rgba(241, 167, 0, .5);
+  background: linear-gradient(120deg, rgba(255, 216, 107, .35), rgba(253, 121, 168, .18), rgba(255, 216, 107, .35));
+  background-size: 200% 100%; animation: champShift 4s linear infinite;
+}
+.champ::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, .55) 50%, transparent 60%);
+  transform: translateX(-100%); animation: sheen 2.8s ease-in-out infinite;
+}
+.champ-crown { font-size: 2.6rem; display: inline-block; animation: crownBob 1.6s ease-in-out infinite; transform-origin: 50% 80%; filter: drop-shadow(0 4px 8px rgba(241, 167, 0, .5)); }
+.champ-t { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: #b8860b; font-weight: 700; }
+.champ-name { font-size: clamp(1.25rem, 4.5vw, 1.8rem); font-weight: 800; line-height: 1.2; background: linear-gradient(90deg, #f1a700, #e84393, #f1a700); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; color: transparent; animation: gradientShift 3s linear infinite; }
+.champ-meta { color: var(--muted); font-size: .92rem; }
+@keyframes champShift { to { background-position: 200% 0; } }
+@keyframes sheen { 0%, 60% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+@keyframes crownBob { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-6px) rotate(6deg); } }
+
+/* Baris top 5: sorotan halus dan kilau bergerak */
+.board tr.top5 td { position: relative; }
+.board tr.top5 td { background: linear-gradient(90deg, transparent, rgba(253, 203, 110, .14), transparent); background-size: 220% 100%; animation: rowShimmer 3.6s linear infinite; }
+.board tr.top5 { animation: slideIn .55s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes rowShimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+@keyframes slideIn { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+
+/* Top 3: lencana medali bersinar */
+.board tr.top3 .rank { box-shadow: 0 0 0 0 rgba(241, 167, 0, .5); animation: rankGlow 2.2s ease-in-out infinite; }
+.board tr.top3.t2 .rank { animation-name: rankGlowSilver; }
+.board tr.top3.t3 .rank { animation-name: rankGlowBronze; }
+@keyframes rankGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(241, 167, 0, .5); } 50% { box-shadow: 0 0 0 9px rgba(241, 167, 0, 0); } }
+@keyframes rankGlowSilver { 0%, 100% { box-shadow: 0 0 0 0 rgba(178, 190, 195, .6); } 50% { box-shadow: 0 0 0 9px rgba(178, 190, 195, 0); } }
+@keyframes rankGlowBronze { 0%, 100% { box-shadow: 0 0 0 0 rgba(205, 127, 50, .6); } 50% { box-shadow: 0 0 0 9px rgba(205, 127, 50, 0); } }
+.board tr.top3 .pname { color: var(--ink); }
+
+/* Top 1: baris emas berkilau + mahkota melayang */
+.board tr.top1 td { background: linear-gradient(90deg, rgba(255, 216, 107, .12), rgba(255, 216, 107, .42), rgba(253, 121, 168, .22), rgba(255, 216, 107, .42), rgba(255, 216, 107, .12)); background-size: 300% 100%; animation: goldRun 3s linear infinite; }
+.board tr.top1 { box-shadow: inset 0 0 0 2px rgba(241, 167, 0, .7); }
+.board tr.top1 .pname { font-size: 1.05rem; background: linear-gradient(90deg, #f1a700, #e84393, #f1a700); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; color: transparent; animation: gradientShift 2.6s linear infinite; }
+.crown-sm { display: inline-block; margin-left: 4px; font-size: 1.2rem; animation: crownBob 1.6s ease-in-out infinite; transform-origin: 50% 80%; }
+@keyframes goldRun { from { background-position: 0% 0; } to { background-position: 300% 0; } }
+
+/* Tiap efek dinyalakan hanya saat baris terlihat, dan dihormati untuk gerak berkurang */
+.board tr.top1 .rank { background: linear-gradient(135deg, #ffe066, #f1a700, #ffd86b); background-size: 200% 200%; animation: rankGlow 1.6s ease-in-out infinite, gradientShift 3s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .champ::after, .board tr.top5 td, .board tr.top1 td, .crown-sm, .champ-crown, .medal, .sb-ico { animation: none !important; }
+}
+
+/* Layar kecil: kolom waktu belajar tetap terlihat */
+@media (max-width: 559px) {
+  .board .study-cell { white-space: nowrap; }
+  .champ { padding: 12px 14px; gap: 10px; }
+  .champ-crown { font-size: 2.1rem; }
+}
