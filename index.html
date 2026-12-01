@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#6c5ce7" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Aljabar Linear" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="description" content="Belajar Vektor, Dot Product, Cross Product, dan Nilai Eigen secara interaktif: materi, latihan soal bertingkat, papan skor, dan 30 minigame." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E📐%3C/text%3E%3C/svg%3E" />
+  <title>Aljabar Linear Interaktif · Vektor, Dot, Cross, Eigen</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="bg-blobs" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <header class="topbar">
+    <a class="brand" href="#/" aria-label="Beranda">
+      <span class="logo bounce">📐</span>
+      <span class="brand-text">Aljabar<b>Linear</b></span>
+    </a>
+    <nav class="nav-desktop" aria-label="Navigasi utama">
+      <a data-route="home" href="#/">Beranda</a>
+      <a data-route="belajar" href="#/belajar">Belajar</a>
+      <a data-route="latihan" href="#/latihan">Latihan</a>
+      <a data-route="game" href="#/game">Minigame</a>
+      <a data-route="papan" href="#/papan">Papan Skor</a>
+    </nav>
+    <button class="name-chip" id="nameChip" type="button" aria-label="Ganti nama pemain">👤 Tamu</button>
+  </header>
+
+  <main id="app" class="container" tabindex="-1" aria-live="polite"></main>
+
+  <nav class="tabbar" aria-label="Navigasi bawah">
+    <a data-route="home" href="#/"><span>🏠</span>Beranda</a>
+    <a data-route="belajar" href="#/belajar"><span>📘</span>Belajar</a>
+    <a data-route="latihan" href="#/latihan"><span>✏️</span>Latihan</a>
+    <a data-route="game" href="#/game"><span>🎮</span>Game</a>
+    <a data-route="papan" href="#/papan"><span>🏆</span>Skor</a>
+  </nav>
+
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <div id="modal" class="modal" hidden>
+    <div class="modal-card pop" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+      <div class="res-emoji bounce">👋</div>
+      <h2 id="mTitle">Siapa namamu?</h2>
+      <p>Nama ini dipakai di papan skor. Maksimal 20 karakter.</p>
+      <input maxlength="20" placeholder="Contoh: Ade" aria-label="Nama pemain" />
+      <button class="btn primary big" type="button">Mulai Belajar 🚀</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+  <script src="config.js"></script>
+  <script src="js/math.js"></script>
+  <script src="js/problems.js"></script>
+  <script src="js/lessons.js"></script>
+  <script src="js/leaderboard.js"></script>
+  <script src="js/games-core.js"></script>
+  <script src="js/games-simple.js"></script>
+  <script src="js/games-complex.js"></script>
+  <script src="js/games-hard.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
